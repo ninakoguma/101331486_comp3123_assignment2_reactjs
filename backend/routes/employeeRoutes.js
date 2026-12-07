@@ -22,6 +22,16 @@ const removeUploadedFile = (profilePicturePath) => {
     }
 };
 
+// only let these fields through from the request body (stops someone sending a "user" field)
+const allowedFields = ['first_name', 'last_name', 'email', 'position', 'salary', 'date_of_joining', 'department'];
+const pickFields = (body = {}) => {
+    const picked = {};
+    allowedFields.forEach((field) => {
+        if (body[field] !== undefined) picked[field] = body[field];
+    });
+    return picked;
+};
+
 const storage = multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadsDir),
     filename: (req, file, cb) => {
@@ -102,7 +112,7 @@ router.get('/employees', async (req, res) => {
 router.post('/employees', handleUpload, async (req, res) => {
     try {
         const payload = {
-            ...req.body,
+            ...pickFields(req.body),
             user: req.user.id
         };
         if (req.file) {
@@ -117,6 +127,9 @@ router.post('/employees', handleUpload, async (req, res) => {
         });
     } catch (error) {
         if (req.file) removeUploadedFile(`/uploads/${req.file.filename}`);
+        if (error.code === 11000) {
+            return res.status(409).json({ message: 'An employee with that email already exists' });
+        }
         return res.status(400).json({ message: error.message });
     }
 });
@@ -143,7 +156,7 @@ router.put('/employees/:eid', handleUpload, async (req, res) => {
             return res.status(404).json({ message: 'Employee not found or unauthorized' });
         }
 
-        const updates = { ...req.body };
+        const updates = pickFields(req.body);
         if (req.file) {
             updates.profile_picture = `/uploads/${req.file.filename}`;
         }
@@ -164,6 +177,9 @@ router.put('/employees/:eid', handleUpload, async (req, res) => {
         });
     } catch (error) {
         if (req.file) removeUploadedFile(`/uploads/${req.file.filename}`);
+        if (error.code === 11000) {
+            return res.status(409).json({ message: 'An employee with that email already exists' });
+        }
         return res.status(400).json({ message: error.message });
     }
 });
