@@ -1,8 +1,9 @@
 node_modules/
 .env
-backend/node_modules/
 backend/.env
-backend/uploads/
-backend/logs/
 frontend/.env
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/logs/
+backend/app.log
 frontend/dist/
